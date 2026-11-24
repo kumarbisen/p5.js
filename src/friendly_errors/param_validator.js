@@ -560,7 +560,8 @@ function validateParams(p5, fn, lifecycles) {
         // falls through
       }
       default: {
-        console.log('Zod error object', currentError);
+        // Unrecognized Zod error type - silently skips, no message generated
+        break;
       }
     }
 

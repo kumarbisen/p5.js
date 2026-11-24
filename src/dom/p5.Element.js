@@ -2084,7 +2084,7 @@ class Element {
         this
       );
     } else {
-      console.log('The File APIs are not fully supported in this browser.');
+      console.warn('The File APIs are not fully supported in this browser.');
     }
 
     return this;
