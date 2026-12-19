@@ -72,6 +72,24 @@ class Renderer2D extends Renderer {
     // Set and return p5.Element
     this.wrappedElt = new Element(this.elt, this._pInst);
     this.clipPath = null;
+    this.states._isErasing = false;
+    this.states._cachedBlendMode = constants.BLEND;
+  }
+
+  get _isErasing() {
+    return this.states._isErasing;
+  }
+
+  set _isErasing(val) {
+    this.states.setValue('_isErasing', val);
+  }
+
+  get _cachedBlendMode() {
+    return this.states._cachedBlendMode;
+  }
+
+  set _cachedBlendMode(val) {
+    this.states.setValue('_cachedBlendMode', val);
   }
 
   get filterRenderer() {
@@ -376,22 +394,26 @@ class Renderer2D extends Renderer {
         s = cnv.width / img.width;
       }
       if (this._isErasing) {
-        this.blendMode(this._cachedBlendMode);
+        this.drawingContext.save();
+        this.drawingContext.globalCompositeOperation = this._cachedBlendMode;
       }
 
-      this.drawingContext.drawImage(
-        cnv,
-        s * sx,
-        s * sy,
-        s * sWidth,
-        s * sHeight,
-        dx,
-        dy,
-        dWidth,
-        dHeight
-      );
-      if (this._isErasing) {
-        this._pInst.erase();
+      try {
+        this.drawingContext.drawImage(
+          cnv,
+          s * sx,
+          s * sy,
+          s * sWidth,
+          s * sHeight,
+          dx,
+          dy,
+          dWidth,
+          dHeight
+        );
+      } finally {
+        if (this._isErasing) {
+          this.drawingContext.restore();
+        }
       }
     } catch (e) {
       if (e.name !== 'NS_ERROR_NOT_AVAILABLE') {

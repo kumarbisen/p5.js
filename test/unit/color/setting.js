@@ -230,6 +230,132 @@ suite('color/Setting', function () {
     });
   });
 
+  suite('p5.Renderer2D.prototype.erase', function () {
+    function makeYellowImage(p, w = 20, h = 20) {
+      const img = p.createImage(w, h);
+      img.loadPixels();
+      for (let i = 0; i < img.pixels.length; i += 4) {
+        img.pixels[i] = 255;
+        img.pixels[i + 1] = 200;
+        img.pixels[i + 2] = 0;
+        img.pixels[i + 3] = 255;
+      }
+      img.updatePixels();
+      return img;
+    }
+
+    test('should keep erasing active after image() during erase()', function () {
+      myp5.pixelDensity(1);
+      myp5.background(20, 60, 140);
+      const img = makeYellowImage(myp5);
+
+      myp5.erase();
+      myp5.image(img, 0, 0);
+      assert.isTrue(myp5._renderer._isErasing);
+      assert.equal(
+        myp5.drawingContext.globalCompositeOperation,
+        'destination-out'
+      );
+      myp5.noStroke();
+      myp5.circle(50, 50, 40);
+      myp5.noErase();
+
+      assert.deepEqual(myp5.get(10, 10), [255, 200, 0, 255]);
+      assert.equal(myp5.get(50, 50)[3], 0);
+      assert.equal(myp5.blendMode(), myp5.BLEND);
+    });
+
+    test('should preserve erase opacity after image() during erase()', function () {
+      myp5.pixelDensity(1);
+      myp5.background(20, 60, 140);
+      const img = makeYellowImage(myp5);
+
+      myp5.erase(128, 255);
+      myp5.image(img, 0, 0);
+      myp5.noStroke();
+      myp5.circle(50, 50, 40);
+      myp5.noErase();
+
+      const alpha = myp5.get(50, 50)[3];
+      assert.isAbove(alpha, 100);
+      assert.isBelow(alpha, 155);
+    });
+
+    test('should restore _isErasing and composite mode on push()/pop()', function () {
+      myp5.pixelDensity(1);
+      myp5.background(20, 60, 140);
+
+      myp5.push();
+      myp5.erase();
+      assert.isTrue(myp5._renderer._isErasing);
+      myp5.pop();
+
+      assert.isFalse(myp5._renderer._isErasing);
+      assert.equal(myp5.drawingContext.globalCompositeOperation, 'source-over');
+      assert.equal(myp5.blendMode(), myp5.BLEND);
+
+      myp5.erase();
+      myp5.fill(0, 200, 120);
+      myp5.noStroke();
+      myp5.circle(50, 50, 40);
+      myp5.noErase();
+
+      assert.equal(myp5.get(50, 50)[3], 0);
+    });
+
+    test('should restore active erase state after push(); noErase(); pop()', function () {
+      myp5.pixelDensity(1);
+      myp5.background(20, 60, 140);
+
+      myp5.erase();
+      myp5.push();
+      myp5.noErase();
+      assert.isFalse(myp5._renderer._isErasing);
+      myp5.pop();
+
+      assert.isTrue(myp5._renderer._isErasing);
+      assert.equal(
+        myp5.drawingContext.globalCompositeOperation,
+        'destination-out'
+      );
+      myp5.noStroke();
+      myp5.circle(50, 50, 40);
+      myp5.noErase();
+
+      assert.equal(myp5.get(50, 50)[3], 0);
+    });
+
+    test('should preserve pre-erase blendMode across nested push()/pop()', function () {
+      myp5.push();
+      myp5.blendMode(myp5.SCREEN);
+      myp5.push();
+      myp5.erase();
+      assert.isTrue(myp5._renderer._isErasing);
+      assert.equal(myp5.blendMode(), myp5.SCREEN);
+      myp5.pop();
+
+      assert.isFalse(myp5._renderer._isErasing);
+      assert.equal(myp5.blendMode(), myp5.SCREEN);
+      assert.equal(myp5.drawingContext.globalCompositeOperation, myp5.SCREEN);
+      myp5.pop();
+
+      assert.equal(myp5.blendMode(), myp5.BLEND);
+      assert.equal(myp5.drawingContext.globalCompositeOperation, 'source-over');
+    });
+
+    test('should keep erasing active after background() during erase()', function () {
+      myp5.pixelDensity(1);
+      myp5.erase();
+      myp5.background(20, 60, 140);
+      myp5.noStroke();
+      myp5.circle(50, 50, 40);
+      myp5.noErase();
+
+      assert.deepEqual(myp5.get(10, 10), [20, 60, 140, 255]);
+      assert.equal(myp5.get(50, 50)[3], 0);
+    });
+  });
+
   suite('p5.prototype.colorMode', function () {
     test('should be a function', function () {
       assert.ok(mockP5Prototype.colorMode);
